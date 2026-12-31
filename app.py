@@ -284,23 +284,22 @@ def solve_turnstile(sb, timeout=90, tag="Turnstile", first_wait=8) -> bool:
 def dismiss_consent(sb):
     """关掉遮挡 Turnstile 的隐私同意弹窗，并隐藏广告 iframe"""
     try:
-        js(sb, """
-        document.querySelectorAll('*').forEach(function(el){
-            if (el.children.length === 0 && el.textContent.trim() === 'How your data is used') {
-                var box = el;
-                for (var i = 0; i < 5 && box.parentElement; i++) box = box.parentElement;
-                box.querySelectorAll('button, [role="button"], a').forEach(function(b){
-                    if (b.textContent.trim() === '×' || b.textContent.trim() === '✕' || b.getAttribute('aria-label')) b.click();
-                });
-                box.style.display = 'none';
+        n = js(sb, """
+        var hidden = 0;
+        document.querySelectorAll('div, section, aside').forEach(function(el){
+            if (el.textContent && el.textContent.indexOf('How your data is used') !== -1) {
+                var r = el.getBoundingClientRect();
+                if (r.width > 150 && r.width < 600 && r.height > 80 && r.height < 500) {
+                    el.style.display = 'none'; hidden++;
+                }
             }
         });
         document.querySelectorAll('iframe[src*="googlesyndication"], iframe[src*="doubleclick"]').forEach(function(f){
             f.style.display = 'none';
         });
-        return true;
-        """, False)
-        print("🧹 已处理隐私弹窗/广告遮挡")
+        return hidden;
+        """, 0)
+        print(f"🧹 已隐藏隐私弹窗元素数: {n}")
     except Exception as e:
         print(f"⚠️ 处理遮挡失败: {e}")
 

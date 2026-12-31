@@ -236,8 +236,7 @@ def _click_turnstile(sb, locate_timeout=10) -> bool:
                          "return out.join(' < ');" % (int(coords["cx"]), int(coords["cy"])), "")
             print(f"🔍 点击点元素: {hit}")
             js(sb, "var el=document.elementFromPoint(%d,%d); "
-                   "if(el && el.parentElement===document.body && "
-                   "(el.textContent||'').indexOf('How your data is used')!==-1){el.style.display='none'; return 'hidden';} "
+                   "if(el && el.parentElement===document.body){el.style.display='none'; return 'hidden';} "
                    "return 'kept';" % (int(coords["cx"]), int(coords["cy"])), "")
         except Exception:
             pass

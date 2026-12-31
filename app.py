@@ -238,6 +238,7 @@ def _click_turnstile(sb, locate_timeout=10) -> bool:
         return False
 
 def click_turnstile(sb) -> bool:
+    dismiss_consent(sb)
     if _click_turnstile(sb):
         return True
     coords = js(sb, TS_COORDS_JS)
@@ -294,8 +295,10 @@ def dismiss_consent(sb):
                 }
             }
         });
-        document.querySelectorAll('iframe[src*="googlesyndication"], iframe[src*="doubleclick"]').forEach(function(f){
-            f.style.display = 'none';
+        document.querySelectorAll('iframe').forEach(function(f){
+            if ((f.src || '').indexOf('challenges.cloudflare.com') === -1) {
+                f.style.display = 'none'; hidden++;
+            }
         });
         return hidden;
         """, 0)

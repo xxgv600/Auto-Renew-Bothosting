@@ -113,34 +113,39 @@ return document.querySelector(
 ) !== null;
 """
 TS_COORDS_JS = """
-function findWidget(root) {
+function collect(root, out) {
     var els = root.querySelectorAll(
         'iframe[src*="challenges.cloudflare.com"], .cf-turnstile, [id*="cf-chl"]');
     for (var i = 0; i < els.length; i++) {
         var r = els[i].getBoundingClientRect();
-        if (r.width > 50 && r.height > 20) return els[i];
+        var st = window.getComputedStyle(els[i]);
+        if (r.width > 50 && r.height > 20 && st.display !== 'none' &&
+            st.visibility !== 'hidden' && r.bottom > 0 && r.top < window.innerHeight)
+            out.push(els[i]);
     }
     var all = root.querySelectorAll('*');
     for (var j = 0; j < all.length; j++) {
-        if (all[j].shadowRoot) {
-            var f = findWidget(all[j].shadowRoot);
-            if (f) return f;
+        if (all[j].shadowRoot) collect(all[j].shadowRoot, out);
+    }
+}
+var cands = [];
+collect(document, cands);
+// 弹窗里的验证框在 DOM 中靠后，优先取最后一个可见的，避免点到页面上旧的隐藏组件
+var hit = cands.length ? cands[cands.length - 1] : null;
+if (!hit) {
+    var inputs = document.querySelectorAll('input[name="cf-turnstile-response"]');
+    for (var k = inputs.length - 1; k >= 0 && !hit; k--) {
+        var cur = inputs[k].parentElement;
+        for (var m = 0; m < 6 && cur; m++) {
+            var rr = cur.getBoundingClientRect();
+            if (rr.width > 100 && rr.width < 600 && rr.height > 30 && rr.height < 140 &&
+                rr.bottom > 0 && rr.top < window.innerHeight) { hit = cur; break; }
+            cur = cur.parentElement;
         }
     }
-    return null;
 }
-function boxFromTokenInput() {
-    var el = document.querySelector('input[name="cf-turnstile-response"]');
-    var cur = el ? el.parentElement : null;
-    for (var k = 0; k < 6 && cur; k++) {
-        var r = cur.getBoundingClientRect();
-        if (r.width > 100 && r.width < 600 && r.height > 30 && r.height < 140) return cur;
-        cur = cur.parentElement;
-    }
-    return null;
-}
-var hit = findWidget(document) || boxFromTokenInput();
 if (!hit) return null;
+hit.scrollIntoView({block: 'center'});
 var hr = hit.getBoundingClientRect();
 return {cx: Math.round(hr.x + 30), cy: Math.round(hr.y + hr.height / 2)};
 """

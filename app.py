@@ -230,6 +230,13 @@ def _click_turnstile(sb, locate_timeout=10) -> bool:
         ax = int(coords["cx"]) + sx
         ay = int(coords["cy"]) + sy + bar
         print(f"🖱️ 底层点击 Turnstile ({ax}, {ay})")
+        try:
+            hit = js(sb, "var el=document.elementFromPoint(%d,%d); var out=[]; var cur=el; "
+                         "for(var i=0;i<6&&cur;i++){out.push(cur.tagName+'.'+(cur.className||'')+'#'+(cur.id||'')); cur=cur.parentElement;} "
+                         "return out.join(' < ');" % (int(coords["cx"]), int(coords["cy"])), "")
+            print(f"🔍 点击点元素: {hit}")
+        except Exception:
+            pass
         _xdotool_click(ax, ay)
         time.sleep(3)
         return True

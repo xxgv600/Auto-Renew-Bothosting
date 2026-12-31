@@ -103,8 +103,9 @@ def diag_turnstile_dom(sb, errors=None):
 TURNSTILE_TOKEN_JS = """
 try { if (window.turnstile && window.turnstile.getResponse) {
         var t = window.turnstile.getResponse(); if (t) return t; } } catch (e) {}
-var el = document.querySelector('input[name="cf-turnstile-response"]');
-return el ? (el.value || '') : '';
+var els = document.querySelectorAll('input[name="cf-turnstile-response"]');
+for (var i = els.length - 1; i >= 0; i--) { if (els[i].value) return els[i].value; }
+return '';
 """
 
 TURNSTILE_EXISTS_JS = """

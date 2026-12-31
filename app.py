@@ -280,6 +280,30 @@ def solve_turnstile(sb, timeout=90, tag="Turnstile", first_wait=8) -> bool:
     print(f"{'✅' if ok else '❌'} {tag}{'已通过' if ok else '未通过'}")
     return ok
 
+
+def dismiss_consent(sb):
+    """关掉遮挡 Turnstile 的隐私同意弹窗，并隐藏广告 iframe"""
+    try:
+        js(sb, """
+        document.querySelectorAll('*').forEach(function(el){
+            if (el.children.length === 0 && el.textContent.trim() === 'How your data is used') {
+                var box = el;
+                for (var i = 0; i < 5 && box.parentElement; i++) box = box.parentElement;
+                box.querySelectorAll('button, [role="button"], a').forEach(function(b){
+                    if (b.textContent.trim() === '×' || b.textContent.trim() === '✕' || b.getAttribute('aria-label')) b.click();
+                });
+                box.style.display = 'none';
+            }
+        });
+        document.querySelectorAll('iframe[src*="googlesyndication"], iframe[src*="doubleclick"]').forEach(function(f){
+            f.style.display = 'none';
+        });
+        return true;
+        """, False)
+        print("🧹 已处理隐私弹窗/广告遮挡")
+    except Exception as e:
+        print(f"⚠️ 处理遮挡失败: {e}")
+
 def handle_turnstile(sb) -> bool:
     print("🛡️ 处理 Turnstile 验证...")
     return solve_turnstile(sb, timeout=90, tag="Turnstile", first_wait=8)
@@ -482,6 +506,8 @@ def main():
             # 处理弹窗中的 Turnstile
             turnstile_passed = True  # 未检测到 Turnstile 时视为无需验证
             if wait_turnstile_present(sb):
+                dismiss_consent(sb)
+                sb.sleep(1)
                 turnstile_passed = handle_turnstile(sb)
                 if not turnstile_passed:
                     print("❌ Turnstile 验证失败，尝试兜底点击...")
